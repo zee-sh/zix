@@ -71,6 +71,14 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
+    # Nix-built macOS .apps are store symlinks, which Spotlight/Launchpad/Finder
+    # ignore and won't launch. mac-app-util replaces them with trampolines macOS
+    # treats as real apps (home-manager apps + system /Applications/Nix Apps).
+    mac-app-util = {
+      url = "github:hraban/mac-app-util";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+
     # sops-nix (secrets) added when needed.
   };
 

@@ -36,6 +36,7 @@ in
       darwin.systemPreferences
       darwin.homebrew
       darwin.nixpkgsWork
+      darwin.macAppUtil
     ];
     # herdr-suite is added only where it's on: its flake input is a private
     # repo, so hosts without it (and CI) never fetch it.
@@ -63,6 +64,7 @@ in
       homeManager.neovim
       homeManager.herdr
       homeManager.zapfast
+      homeManager.macAppUtil
       homeManager.aliases
       homeManager.packages
       homeManager.changesReport
