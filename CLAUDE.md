@@ -64,12 +64,13 @@ just hooks                   # one-time: enable git hooks (gitleaks + formatting
 call — hand that command to the user.
 
 Git hooks (gitleaks secret scan + formatting) are opt-in per clone via
-`just hooks` and advisory only — `--no-verify` bypasses them and there is no
-server-side enforcement. Treat them as a guard, not a guarantee.
+`just hooks` and advisory only — `--no-verify` bypasses them. Server-side,
+GitHub push protection and the CI `leaks` job back them up.
 
-Work lands via PR off a `feat/` branch; CI runs `fmt` and `eval` for both hosts.
-This repo is **private**, so Actions minutes are billed — macOS runners cost 10×
-Linux, which is why both jobs run on `ubuntu-latest`.
+Work lands via PR off a `feat/` branch (a ruleset protects `main`). CI runs
+`fmt`, `eval` for both hosts, gitleaks over the whole history, a noreply-only
+commit-identity check, and actionlint + zizmor. This repo is **public**: never
+commit personal names, emails or work identifiers. Actions are SHA-pinned.
 
 ## Working here
 

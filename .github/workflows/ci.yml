@@ -5,23 +5,29 @@ on:
     branches: [main]
   pull_request:
 
-# Cancel superseded runs on the same ref; a PR only needs its newest commit
-# checked. Matters here because the repo is private, so runner time is billed.
+# Cancel superseded runs on the same ref; a PR only needs its newest commit checked.
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
-# ubuntu-latest deliberately: this repo is private and macOS runners bill at 10x.
-# Neither check needs macOS — formatting is platform independent, and
-# darwinConfigurations is a top-level output that evaluates fine from Linux.
+# Deny everything by default; each job asks only for what it needs.
+permissions: {}
+
+# Actions are pinned to full commit SHAs (tag in the trailing comment); Dependabot
+# keeps them current. ubuntu-latest is enough: formatting is platform independent,
+# and darwinConfigurations is a top-level output that evaluates fine from Linux.
 jobs:
   fmt:
     name: nix fmt
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
-      - uses: DeterminateSystems/nix-installer-action@main
+      - uses: DeterminateSystems/nix-installer-action@3138316df39ed29be04236d7ffc686fa525866aa # v23
         with:
           # Build from source if a binary-cache download fails, so a transient
           # cache.nixos.org error doesn't red the run (bit us fetching nixfmt-tree).
@@ -36,13 +42,15 @@ jobs:
   eval:
     name: eval darwin configurations
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     steps:
-      - uses: actions/checkout@v4
-
-      - uses: DeterminateSystems/nix-installer-action@main
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          # Build from source if a binary-cache download fails, so a transient
-          # cache.nixos.org error doesn't red the run (bit us fetching nixfmt-tree).
+          persist-credentials: false
+
+      - uses: DeterminateSystems/nix-installer-action@3138316df39ed29be04236d7ffc686fa525866aa # v23
+        with:
           extra-conf: fallback = true
 
       # Catches broken option references, bad merges and module wiring typos
@@ -57,3 +65,55 @@ jobs:
             nix eval --raw ".#darwinConfigurations.$h.system.drvPath"
             echo "::endgroup::"
           done
+
+  leaks:
+    name: secrets and identities
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: DeterminateSystems/nix-installer-action@3138316df39ed29be04236d7ffc686fa525866aa # v23
+        with:
+          extra-conf: fallback = true
+
+      # Whole history: the repo is small, and it also covers anything a local
+      # hook missed (--no-verify, a clone without `just hooks`).
+      - name: gitleaks
+        run: nix run --inputs-from . nixpkgs#gitleaks -- git --no-banner --redact
+
+      # The repo is public: every commit must carry a GitHub noreply address,
+      # never a personal one. GitHub's own merge commits use noreply@github.com.
+      - name: Commit identities use noreply addresses
+        run: |
+          bad=$(git log --all --format='%h %ae%n%h %ce' \
+            | grep -vE ' ([0-9]+\+)?[A-Za-z0-9-]+@users\.noreply\.github\.com$| noreply@github\.com$' || true)
+          if [ -n "$bad" ]; then
+            echo "::error::commits with a non-noreply author/committer email:"
+            echo "$bad" | cut -d' ' -f1 | sort -u
+            exit 1
+          fi
+
+  workflows:
+    name: workflow lint
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: DeterminateSystems/nix-installer-action@3138316df39ed29be04236d7ffc686fa525866aa # v23
+        with:
+          extra-conf: fallback = true
+
+      - name: actionlint
+        run: nix run --inputs-from . nixpkgs#actionlint
+
+      - name: zizmor
+        run: nix run --inputs-from . nixpkgs#zizmor -- --offline .github/workflows

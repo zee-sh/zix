@@ -69,12 +69,11 @@
               style = "bright-blue";
               disabled = false;
               # Contexts flagged in red: zix.starship.alertKubeContexts, then AKS prod.
-              contexts =
-                map (context_pattern: {
-                  inherit context_pattern;
-                  style = "bright-red";
-                  symbol = "🚨";
-                }) (osConfig.zix.starship.alertKubeContexts ++ [ "aks-.*-prod-.*" ]);
+              contexts = map (context_pattern: {
+                inherit context_pattern;
+                style = "bright-red";
+                symbol = "🚨";
+              }) (osConfig.zix.starship.alertKubeContexts ++ [ "aks-.*-prod-.*" ]);
             };
 
             # AWS profile, shortened by pattern so no account names live in this repo.
