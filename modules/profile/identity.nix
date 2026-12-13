@@ -22,6 +22,16 @@
               type = lib.types.str;
               description = "Git author email.";
             };
+            signingKey = lib.mkOption {
+              type = lib.types.nullOr lib.types.str;
+              default = null;
+              example = "~/.ssh/id_ed25519.pub";
+              description = ''
+                SSH public key that signs commits and tags; null disables signing.
+                Per host, since each Mac has its own key. Also add it on GitHub as
+                a *signing* key, or commits show as unverified.
+              '';
+            };
             checkoutPath = lib.mkOption {
               type = lib.types.str;
               description = ''

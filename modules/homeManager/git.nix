@@ -44,6 +44,10 @@
             pull.rebase = true;
             init.defaultBranch = "main";
             gpg.format = "ssh";
+            # Signed commits back the "require signatures" rule on public repos.
+            user.signingkey = lib.mkIf (osConfig.profile.signingKey != null) osConfig.profile.signingKey;
+            commit.gpgsign = osConfig.profile.signingKey != null;
+            tag.gpgsign = osConfig.profile.signingKey != null;
             core.editor = "nvim";
             core.whitespace = "trailing-space";
             branch.sort = "-committerdate";
