@@ -53,6 +53,18 @@ jobs:
         with:
           extra-conf: fallback = true
 
+      # herdr-suite is a private flake input fetched over SSH. A read-only deploy
+      # key on that repo lets eval fetch it; fork PRs get no secret and skip this.
+      - name: Load herdr-suite deploy key
+        env:
+          DEPLOY_KEY: ${{ secrets.HERDR_SUITE_DEPLOY_KEY }}
+        run: |
+          test -n "$DEPLOY_KEY" || { echo "::warning::no deploy key (fork PR?); eval will fail"; exit 0; }
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$DEPLOY_KEY" > ~/.ssh/herdr_suite_deploy && chmod 600 ~/.ssh/herdr_suite_deploy
+          echo 'github.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl' >> ~/.ssh/known_hosts
+          printf 'Host github.com\n  IdentityFile ~/.ssh/herdr_suite_deploy\n  IdentitiesOnly yes\n' >> ~/.ssh/config
+
       # Catches broken option references, bad merges and module wiring typos
       # that formatting alone would not. Hosts are discovered rather than listed,
       # so a fork deleting or renaming one does not get a red CI run.
