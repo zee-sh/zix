@@ -50,7 +50,7 @@
     # parsing them would only move on a nix-homebrew release — a cask using a newer
     # DSL stanza then aborts activation. Bump this tag when a cask needs a newer core.
     brew-src = {
-      url = "github:Homebrew/brew/6.0.20";
+      url = "github:Homebrew/brew/7.0.21";
       flake = false;
     };
 
